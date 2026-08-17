@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediPredict — Disease Prediction Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #060d1a;
+      --surface: rgba(255,255,255,0.04);
+      --surface-hover: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.10);
+      --border-hover: rgba(99,214,180,0.5);
+      --accent: #63d6b4;
+      --accent2: #4fa8ff;
+      --text: #e8f0fe;
+      --muted: rgba(232,240,254,0.5);
+      --danger: #ff6b8a;
+      --warning: #ffb347;
+      --glow: rgba(99,214,180,0.15);
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; position:relative; }
+
+    .bg-canvas {
+      position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        radial-gradient(ellipse 80% 60% at 15% 20%, rgba(99,214,180,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 85% 80%, rgba(79,168,255,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,107,138,0.04) 0%, transparent 60%),
+        var(--bg);
+    }
+    .particles { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+    .particle {
+      position:absolute; border-radius:50%; opacity:0;
+      animation:float-up var(--dur,12s) var(--delay,0s) infinite ease-in-out;
+    }
+    @keyframes float-up {
+      0%   { transform:translate(0,100vh) scale(0); opacity:0; }
+      10%  { opacity:0.6; }
+      90%  { opacity:0.2; }
+      100% { transform:translate(var(--dx,20px),-10vh) scale(1.5); opacity:0; }
+    }
+    .grid-overlay {
+      position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image:linear-gradient(rgba(99,214,180,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,214,180,0.03) 1px,transparent 1px);
+      background-size:60px 60px;
+    }
+
+    .page-wrapper { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* HEADER */
+    header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:24px 60px;
+      border-bottom:1px solid var(--border);
+      backdrop-filter:blur(20px);
+      background:rgba(6,13,26,0.6);
+      position:sticky; top:0; z-index:100;
+      animation:slide-down 0.6s ease both;
+    }
+    @keyframes slide-down { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:none} }
+    .logo { display:flex; align-items:center; gap:12px; }
+    .logo-icon {
+      width:38px; height:38px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-radius:10px; display:flex; align-items:center; justify-content:center;
+      font-size:18px; box-shadow:0 0 20px rgba(99,214,180,0.3);
+    }
+    .logo-text { font-family:'DM Serif Display',serif; font-size:1.4rem; letter-spacing:-0.02em; }
+    .logo-text span { color:var(--accent); }
+    nav { display:flex; gap:8px; align-items:center; }
+    nav a { color:var(--muted); text-decoration:none; font-size:0.85rem; font-weight:500; padding:8px 16px; border-radius:8px; transition:all 0.2s; }
+    nav a:hover { color:var(--text); background:var(--surface); }
+    .nav-cta {
+      background:linear-gradient(135deg,var(--accent),var(--accent2)) !important;
+      color:var(--bg) !important; font-weight:600 !important;
+      padding:8px 20px !important; border-radius:8px;
+      box-shadow:0 0 20px rgba(99,214,180,0.2);
+      text-decoration:none;
+    }
+
+    /* HERO */
+    .hero { text-align:center; padding:80px 40px 60px; animation:fade-up 0.8s 0.2s ease both; }
+    @keyframes fade-up { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:none} }
+    .badge {
+      display:inline-flex; align-items:center; gap:8px;
+      background:rgba(99,214,180,0.1); border:1px solid rgba(99,214,180,0.3);
+      border-radius:100px; padding:6px 16px;
+      font-size:0.78rem; font-weight:600; color:var(--accent);
+      letter-spacing:0.06em; text-transform:uppercase; margin-bottom:28px;
+    }
+    .badge::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse-dot 1.5s infinite; }
+    @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(2.4rem,5vw,3.8rem); line-height:1.1; letter-spacing:-0.03em; margin-bottom:20px; }
+    h1 em { font-style:italic; color:var(--accent); }
+    .hero-sub { font-size:1.05rem; color:var(--muted); max-width:540px; margin:0 auto 48px; line-height:1.7; font-weight:300; }
+
+    /* STATS */
+    .stats-row { display:flex; justify-content:center; gap:48px; margin-bottom:60px; animation:fade-up 0.8s 0.4s ease both; }
+    .stat { text-align:center; }
+    .stat-num { font-family:'DM Serif Display',serif; font-size:1.8rem; color:var(--accent); }
+    .stat-label { font-size:0.78rem; color:var(--muted); margin-top:2px; }
+    .stat-divider { width:1px; background:var(--border); }
+
+    /* SECTION LABEL */
+    .section-label { text-align:center; font-size:0.75rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:32px; animation:fade-up 0.8s 0.5s ease both; }
+
+    /* CARDS */
+    .cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; max-width:1100px; margin:0 auto; padding:0 40px 80px; }
+    .card {
+      position:relative; background:var(--surface); border:1px solid var(--border);
+      border-radius:20px; padding:36px 28px 32px; text-decoration:none; color:var(--text);
+      display:flex; flex-direction:column; gap:14px; overflow:hidden;
+      transition:border-color 0.3s,transform 0.35s cubic-bezier(.22,.68,0,1.2),box-shadow 0.3s;
+      animation:fade-up 0.6s var(--anim-delay,0.6s) ease both;
+    }
+    .card::before {
+      content:''; position:absolute; inset:0;
+      background:radial-gradient(circle at 30% 30%,var(--card-glow,rgba(99,214,180,0.08)),transparent 70%);
+      opacity:0; transition:opacity 0.4s;
+    }
+    .card:hover { border-color:var(--border-hover); transform:translateY(-8px) scale(1.01); box-shadow:0 20px 60px rgba(0,0,0,0.4),0 0 0 1px var(--border-hover),0 0 40px var(--glow); }
+    .card:hover::before { opacity:1; }
+    .card-icon-wrap { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; background:var(--icon-bg,rgba(99,214,180,0.1)); border:1px solid var(--icon-border,rgba(99,214,180,0.2)); transition:transform 0.3s; }
+    .card:hover .card-icon-wrap { transform:scale(1.1) rotate(-4deg); }
+    .card-title { font-size:1.1rem; font-weight:600; }
+    .card-desc { font-size:0.82rem; color:var(--muted); line-height:1.55; flex:1; }
+    .card-arrow { display:flex; align-items:center; gap:6px; font-size:0.78rem; font-weight:600; color:var(--accent); margin-top:4px; transition:gap 0.25s; }
+    .card:hover .card-arrow { gap:10px; }
+    .card-arrow svg { width:14px; height:14px; }
+    .card-risk-badge { position:absolute; top:18px; right:18px; font-size:0.68rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; padding:3px 10px; border-radius:100px; background:var(--risk-bg,rgba(99,214,180,0.1)); color:var(--risk-color,var(--accent)); border:1px solid var(--risk-border,rgba(99,214,180,0.2)); }
+
+    .card-stroke   { --card-glow:rgba(255,107,138,0.1); --icon-bg:rgba(255,107,138,0.1); --icon-border:rgba(255,107,138,0.2); --risk-bg:rgba(255,107,138,0.1); --risk-color:#ff6b8a; --risk-border:rgba(255,107,138,0.25); }
+    .card-cancer   { --card-glow:rgba(255,179,71,0.1);  --icon-bg:rgba(255,179,71,0.1);  --icon-border:rgba(255,179,71,0.2);  --risk-bg:rgba(255,179,71,0.1);  --risk-color:#ffb347; --risk-border:rgba(255,179,71,0.25); }
+    .card-diabetes { --card-glow:rgba(99,214,180,0.1);  --icon-bg:rgba(99,214,180,0.1);  --icon-border:rgba(99,214,180,0.2);  --risk-bg:rgba(99,214,180,0.1);  --risk-color:#63d6b4; --risk-border:rgba(99,214,180,0.25); }
+    .card-heart    { --card-glow:rgba(255,107,138,0.12); --icon-bg:rgba(255,107,138,0.1); --icon-border:rgba(255,107,138,0.2); --risk-bg:rgba(255,107,138,0.1); --risk-color:#ff6b8a; --risk-border:rgba(255,107,138,0.25); }
+    .card-liver    { --card-glow:rgba(150,120,255,0.1); --icon-bg:rgba(150,120,255,0.1); --icon-border:rgba(150,120,255,0.2); --risk-bg:rgba(150,120,255,0.1); --risk-color:#9678ff; --risk-border:rgba(150,120,255,0.25); }
+    .card-kidney   { --card-glow:rgba(79,168,255,0.1);  --icon-bg:rgba(79,168,255,0.1);  --icon-border:rgba(79,168,255,0.2);  --risk-bg:rgba(79,168,255,0.1);  --risk-color:#4fa8ff; --risk-border:rgba(79,168,255,0.25); }
+
+    /* ===================== REVIEWS SECTION ===================== */
+    .reviews-section { padding:20px 40px 80px; max-width:1200px; margin:0 auto; width:100%; }
+    .reviews-heading {
+      text-align:center; margin-bottom:12px; animation:fade-up 0.8s 0.3s ease both;
+    }
+    .reviews-heading h2 { font-family:'DM Serif Display',serif; font-size:2rem; margin-bottom:8px; }
+    .reviews-heading p { color:var(--muted); font-size:0.9rem; }
+
+    /* Auto-scrolling marquee */
+    .marquee-wrapper { overflow:hidden; position:relative; margin-top:36px; }
+    .marquee-wrapper::before, .marquee-wrapper::after {
+      content:''; position:absolute; top:0; bottom:0; width:120px; z-index:2; pointer-events:none;
+    }
+    .marquee-wrapper::before { left:0; background:linear-gradient(90deg,var(--bg),transparent); }
+    .marquee-wrapper::after  { right:0; background:linear-gradient(-90deg,var(--bg),transparent); }
+
+    .marquee-track {
+      display:flex; gap:20px; width:max-content;
+      animation:marquee-scroll 40s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state:paused; }
+    @keyframes marquee-scroll {
+      0%   { transform:translateX(0); }
+      100% { transform:translateX(-50%); }
+    }
+
+    .review-card {
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:24px 26px;
+      min-width:280px; max-width:300px;
+      flex-shrink:0;
+      transition:border-color 0.3s, box-shadow 0.3s;
+      cursor:default;
+    }
+    .review-card:hover { border-color:rgba(99,214,180,0.35); box-shadow:0 8px 40px rgba(0,0,0,0.3); }
+
+    .review-top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+    .avatar {
+      width:46px; height:46px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:1rem; flex-shrink:0;
+      background:var(--av-bg,linear-gradient(135deg,#63d6b4,#4fa8ff));
+      color:#060d1a;
+    }
+    .reviewer-info { flex:1; }
+    .reviewer-name { font-weight:600; font-size:0.95rem; }
+    .reviewer-tag  { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+    .stars { color:#ffb347; font-size:0.85rem; letter-spacing:2px; }
+    .review-text { font-size:0.83rem; color:var(--muted); line-height:1.65; }
+    .review-date { font-size:0.72rem; color:rgba(232,240,254,0.3); margin-top:12px; }
+
+    /* FOOTER */
+    footer { border-top:1px solid var(--border); padding:28px 60px; display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:0.8rem; background:rgba(6,13,26,0.4); backdrop-filter:blur(10px); }
+    footer a { color:var(--accent); text-decoration:none; }
+    .footer-disclaimer { text-align:center; max-width:480px; line-height:1.5; }
+
+    @media(max-width:900px) { .cards-grid{grid-template-columns:repeat(2,1fr)} header{padding:20px 28px} nav a:not(.nav-cta){display:none} }
+    @media(max-width:560px) { .cards-grid{grid-template-columns:1fr;padding:0 20px 60px} h1{font-size:2rem} .stats-row{gap:24px} footer{flex-direction:column;gap:12px;text-align:center} .reviews-section{padding:20px 16px 60px} }
+  </style>
+</head>
+<body>
+  <div class="bg-canvas"></div>
+  <div class="grid-overlay"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="page-wrapper">
+
+    <!-- HEADER -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">⚕</div>
+        <div class="logo-text">Medi<span>Predict</span></div>
+      </div>
+      <nav>
+        <a href="#">Dashboard</a>
+        <a href="#reviews">Reviews</a>
+        <a href="#">About</a>
+        <a href="login.html" class="nav-cta">Get Started</a>
+      </nav>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="badge">AI-Powered Health Intelligence</div>
+      <h1>Predict. Prevent.<br/><em>Protect</em> your health.</h1>
+      <p class="hero-sub">Advanced machine learning models trained on clinical data to give you early risk insights across six major disease categories.</p>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num">94.7%</div><div class="stat-label">Avg. Accuracy</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><div class="stat-num">6</div><div class="stat-label">Disease Models</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><div class="stat-num">~30s</div><div class="stat-label">Per Assessment</div></div>
+    </div>
+
+    <p class="section-label">Choose a prediction model</p>
+
+    <!-- CARDS -->
+    <div class="cards-grid">
+      <a class="card card-stroke"   href="stroke.html"        style="--anim-delay:0.55s"><div class="card-risk-badge">High Risk</div><div class="card-icon-wrap">🧠</div><div class="card-title">Stroke</div><div class="card-desc">Assess your risk of cerebrovascular events using lifestyle, blood pressure, and glucose indicators.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+      <a class="card card-cancer"   href="pneumonia.html" style="--anim-delay:0.65s"><div class="card-risk-badge">Screening</div><div class="card-icon-wrap">🎗️</div><div class="card-title">pneumonia</div><div class="card-desc">Predict malignancy likelihood from clinical biopsy features using our trained classification model.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+      <a class="card card-diabetes" href="diabetes.html"      style="--anim-delay:0.75s"><div class="card-risk-badge">Metabolic</div><div class="card-icon-wrap">🩸</div><div class="card-title">Diabetes</div><div class="card-desc">Evaluate Type 2 diabetes risk factors including BMI, glucose tolerance, and family history signals.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+      <a class="card card-heart"    href="heart.html"         style="--anim-delay:0.85s"><div class="card-risk-badge">Cardiac</div><div class="card-icon-wrap">❤️</div><div class="card-title">Heart Disease</div><div class="card-desc">Detect cardiovascular risk from cholesterol, ECG readings, chest pain type and more clinical markers.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+      <a class="card card-liver"    href="liver.html"         style="--anim-delay:0.95s"><div class="card-risk-badge">Hepatic</div><div class="card-icon-wrap">🫀</div><div class="card-title">Liver Disease</div><div class="card-desc">Analyze liver enzyme levels and bilirubin ratios to flag early signs of hepatic dysfunction.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+      <a class="card card-kidney"   href="kidney.html"        style="--anim-delay:1.05s"><div class="card-risk-badge">Renal</div><div class="card-icon-wrap">🫘</div><div class="card-title">Kidney Disease</div><div class="card-desc">Identify chronic kidney disease markers from blood and urine test values with high precision.</div><div class="card-arrow">Run Assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></a>
+    </div>
+
+    <!-- ===================== REVIEWS ===================== -->
+    <section class="reviews-section" id="reviews">
+      <div class="reviews-heading">
+        <p class="section-label" style="margin-bottom:10px">What our users say</p>
+        <h2>Trusted by <em style="font-style:italic;color:var(--accent)">real people</em></h2>
+        <p>Thousands have used MediPredict for early health insights. Here's what they think.</p>
+      </div>
+
+      <div class="marquee-wrapper">
+        <div class="marquee-track" id="marqueeTrack"></div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div>© 2025 MediPredict</div>
+      <div class="footer-disclaimer">⚠️ For educational purposes only. Not a substitute for professional medical advice. Always consult a licensed physician.</div>
+      <div><a href="#">Privacy Policy</a></div>
+    </footer>
+  </div>
+
+  <script>
+    // --- Particles ---
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 40; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.cssText = `left:${Math.random()*100}%;--dur:${10+Math.random()*15}s;--delay:${Math.random()*12}s;--dx:${(Math.random()-0.5)*120}px;background:${Math.random()>0.5?'var(--accent)':'var(--accent2)'};width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;`;
+      container.appendChild(p);
+    }
+
+    // --- Card tilt ---
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const x = ((e.clientX-r.left)/r.width-0.5)*10;
+        const y = ((e.clientY-r.top)/r.height-0.5)*10;
+        card.style.transform = `translateY(-8px) scale(1.01) rotateX(${-y*0.4}deg) rotateY(${x*0.4}deg)`;
+      });
+      card.addEventListener('mouseleave', () => { card.style.transform=''; });
+    });
+
+    // --- Reviews Data ---
+    const reviews = [
+      { name:"Rahul Kumar",       tag:"Diabetes Check",     stars:5, avatar:"RK", color:"linear-gradient(135deg,#63d6b4,#4fa8ff)", text:"MediPredict gave me an early warning about my diabetes risk. The assessment was super simple and the results were eye-opening. Highly recommended to everyone!" },
+      { name:"Amit",              tag:"Heart Disease",       stars:5, avatar:"AM", color:"linear-gradient(135deg,#ff6b8a,#ffb347)", text:"The heart disease predictor is incredibly accurate. My doctor confirmed the risk factors it highlighted. This tool is a game changer for preventive healthcare." },
+      { name:"Shivam Kumar",      tag:"Stroke Risk",         stars:5, avatar:"SK", color:"linear-gradient(135deg,#4fa8ff,#9678ff)", text:"I used the stroke predictor and it helped me understand how my lifestyle affects my brain health. Very informative and well-designed portal!" },
+      { name:"MD Abdullah Khan",  tag:"Kidney Disease",      stars:5, avatar:"AK", color:"linear-gradient(135deg,#9678ff,#63d6b4)", text:"Bahut achha platform hai. Kidney disease assessment bahut detailed tha. Results se mujhe pata chala ki mujhe doctor se milna chahiye. Thank you MediPredict!" },
+      { name:"Abhijit",           tag:"Liver Disease",       stars:4, avatar:"AB", color:"linear-gradient(135deg,#ffb347,#ff6b8a)", text:"The liver disease section is very well built. Clean interface, fast results, and the explanations made sense even to someone without a medical background." },
+      { name:"Mohit Rawat",       tag:"Diabetes Check",stars:5, avatar:"MR", color:"linear-gradient(135deg,#63d6b4,#ffb347)", text:"I got this checked for my mother. The Diabetes Check tool asked the right clinical questions and gave very detailed feedback. Very useful resource." },
+      { name:"Yash Kumar",        tag:"Diabetes Check",      stars:5, avatar:"YK", color:"linear-gradient(135deg,#4fa8ff,#63d6b4)", text:"Pehli baar itna easy aur accurate health prediction tool dekha. Interface bohot smooth hai aur results clearly explain hote hain. 5 stars!" },
+      { name:"Priyal Jain",       tag:"Heart Disease",       stars:5, avatar:"PJ", color:"linear-gradient(135deg,#ff6b8a,#9678ff)", text:"As a medical student, I appreciate how accurate and well-researched this portal is. The disease models are impressive. Perfect for early self-screening!" },
+      { name:"Radhika",           tag:"Stroke Risk",         stars:4, avatar:"RD", color:"linear-gradient(135deg,#9678ff,#4fa8ff)", text:"Really helpful portal. The stroke risk section is very thorough. Would love to see more diseases added in the future. Overall a great experience!" },
+      { name:"Aditya",            tag:"Kidney Disease",      stars:5, avatar:"AD", color:"linear-gradient(135deg,#63d6b4,#ff6b8a)", text:"Aditya here! Used this for my annual health check. The kidney predictor flagged some concerns which my nephrologist later confirmed. Truly a life-saving tool." },
+      { name:"Suraj",             tag:"Liver Disease",       stars:5, avatar:"SU", color:"linear-gradient(135deg,#ffb347,#4fa8ff)", text:"The UI is gorgeous and the tool is very powerful. Suraj recommends MediPredict to all his friends. Keep up the amazing work, team!" },
+      { name:"Somya",             tag:"Diabetes Check",      stars:5, avatar:"SO", color:"linear-gradient(135deg,#4fa8ff,#ffb347)", text:"Such a beautiful website! The diabetes check was super easy and results made complete sense. Somya says this is the best health platform she has used." },
+      { name:"Krishna",           tag:"Heart Disease",       stars:5, avatar:"KR", color:"linear-gradient(135deg,#ff6b8a,#63d6b4)", text:"Outstanding work. The heart disease model is very detailed. It helped me understand which of my habits are risky. Will definitely recommend to family members." },
+      { name:"Mukesh",            tag:"Stroke Risk",         stars:4, avatar:"MK", color:"linear-gradient(135deg,#9678ff,#ffb347)", text:"Good platform. The stroke risk assessment was quick and accurate. Results were a bit scary but it motivated me to change my diet. Very important tool!" },
+      { name:"Pranav",            tag:"Diabetes Check",stars:5, avatar:"PR", color:"linear-gradient(135deg,#63d6b4,#9678ff)", text:"Pranav here — I helped my sister use this portal. The Diabetes Check screening section is extremely detailed and accurate. We both felt very confident about the results." },
+    ];
+
+    const dates = ["Jan 2025","Feb 2025","Mar 2025","Apr 2025","May 2025","Jun 2025","Jul 2025","Aug 2025","Sep 2025","Oct 2025","Nov 2025","Dec 2025"];
+
+    function buildCard(r, idx) {
+      return `
+        <div class="review-card">
+          <div class="review-top">
+            <div class="avatar" style="background:${r.color}">${r.avatar}</div>
+            <div class="reviewer-info">
+              <div class="reviewer-name">${r.name}</div>
+              <div class="reviewer-tag">✅ ${r.tag}</div>
+            </div>
+          </div>
+          <div class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div>
+          <div class="review-text">"${r.text}"</div>
+          <div class="review-date">${dates[idx % dates.length]}</div>
+        </div>`;
+    }
+
+    const track = document.getElementById('marqueeTrack');
+    // Duplicate for seamless loop
+    const all = [...reviews, ...reviews];
+    track.innerHTML = all.map((r,i) => buildCard(r, i)).join('');
+  </script>
+</body>
+</html>

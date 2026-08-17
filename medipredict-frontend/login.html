@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediPredict — Login / Register</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#060d1a; --surface:rgba(255,255,255,0.04); --border:rgba(255,255,255,0.10);
+      --border-focus:rgba(99,214,180,0.6); --accent:#63d6b4; --accent2:#4fa8ff;
+      --text:#e8f0fe; --muted:rgba(232,240,254,0.5); --error:#ff6b8a;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-x:hidden;position:relative;}
+    .bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:radial-gradient(ellipse 70% 60% at 10% 20%,rgba(99,214,180,0.08) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 80%,rgba(79,168,255,0.08) 0%,transparent 60%),var(--bg);}
+    .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(99,214,180,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,214,180,0.03) 1px,transparent 1px);background-size:60px 60px;}
+    .particles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+    .particle{position:absolute;border-radius:50%;opacity:0;animation:float-up var(--dur,12s) var(--delay,0s) infinite ease-in-out;}
+    @keyframes float-up{0%{transform:translate(0,100vh) scale(0);opacity:0;}10%{opacity:0.5;}90%{opacity:0.2;}100%{transform:translate(var(--dx,20px),-10vh) scale(1.5);opacity:0;}}
+
+    .back-link{position:fixed;top:24px;left:32px;z-index:10;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.83rem;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:rgba(6,13,26,0.5);backdrop-filter:blur(10px);transition:all 0.25s;}
+    .back-link:hover{color:var(--text);border-color:rgba(99,214,180,0.3);}
+    .back-link svg{width:14px;height:14px;}
+
+    .toast{position:fixed;top:28px;left:50%;transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,rgba(99,214,180,0.2),rgba(79,168,255,0.2));border:1px solid rgba(99,214,180,0.4);backdrop-filter:blur(20px);border-radius:14px;padding:16px 28px;font-size:0.9rem;font-weight:600;color:var(--accent);z-index:999;opacity:0;pointer-events:none;transition:all 0.4s cubic-bezier(.22,.68,0,1.2);white-space:nowrap;}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    .login-wrapper{position:relative;z-index:1;width:100%;max-width:480px;padding:24px 20px;animation:pop-in 0.7s cubic-bezier(.22,.68,0,1.15) both;}
+    @keyframes pop-in{from{opacity:0;transform:translateY(36px) scale(0.97);}to{opacity:1;transform:none;}}
+
+    .login-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:28px;padding:44px 40px 40px;backdrop-filter:blur(24px);box-shadow:0 40px 100px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.06);}
+
+    .card-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px;}
+    .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 20px rgba(99,214,180,0.3);}
+    .logo-text{font-family:'DM Serif Display',serif;font-size:1.3rem;letter-spacing:-0.02em;}
+    .logo-text span{color:var(--accent);}
+
+    .tabs{display:flex;background:rgba(255,255,255,0.05);border-radius:12px;padding:4px;margin-bottom:32px;gap:4px;}
+    .tab{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:500;border-radius:9px;cursor:pointer;transition:all 0.25s;}
+    .tab.active{background:rgba(99,214,180,0.15);color:var(--accent);border:1px solid rgba(99,214,180,0.25);}
+
+    .form-section{display:none;}
+    .form-section.active{display:block;animation:fade-in 0.35s ease both;}
+    @keyframes fade-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+    .section-title{font-family:'DM Serif Display',serif;font-size:1.55rem;margin-bottom:6px;}
+    .section-sub{color:var(--muted);font-size:0.85rem;margin-bottom:28px;line-height:1.55;}
+
+    .field{margin-bottom:18px;position:relative;}
+    .field label{display:block;font-size:0.78rem;font-weight:600;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;}
+    .field-icon{position:absolute;left:16px;bottom:14px;font-size:15px;pointer-events:none;}
+    .field input{width:100%;padding:13px 16px 13px 44px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.92rem;outline:none;transition:border-color 0.25s,box-shadow 0.25s,background 0.25s;}
+    .field input::placeholder{color:rgba(232,240,254,0.3);}
+    .field input:focus{border-color:var(--border-focus);background:rgba(99,214,180,0.05);box-shadow:0 0 0 3px rgba(99,214,180,0.1);}
+    .field input.error{border-color:var(--error);box-shadow:0 0 0 3px rgba(255,107,138,0.1);}
+    .err-msg{font-size:0.73rem;color:var(--error);margin-top:5px;display:none;}
+    .field input.error ~ .err-msg{display:block;}
+
+    .btn-submit{width:100%;margin-top:8px;padding:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:#060d1a;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:opacity 0.2s,transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 30px rgba(99,214,180,0.25);letter-spacing:0.02em;}
+    .btn-submit:hover{opacity:0.92;transform:translateY(-1px);box-shadow:0 8px 40px rgba(99,214,180,0.35);}
+    .btn-submit:active{transform:translateY(0);}
+
+    .divider{display:flex;align-items:center;gap:12px;margin:22px 0;color:var(--muted);font-size:0.78rem;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    .btn-social{width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.2s;}
+    .btn-social:hover{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.2);}
+
+    @media(max-width:520px){.login-card{padding:32px 24px 28px;}.back-link{top:16px;left:16px;}}
+  </style>
+</head>
+<body>
+  <div class="bg-canvas"></div>
+  <div class="grid-overlay"></div>
+  <div class="particles" id="particles"></div>
+
+  <a class="back-link" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Back to Home
+  </a>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="card-logo">
+        <div class="logo-icon">⚕</div>
+        <div class="logo-text">Medi<span>Predict</span></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="tab" onclick="switchTab('register')">New User</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="form-section active" id="section-login">
+        <div class="section-title">Welcome back 👋</div>
+        <p class="section-sub">Sign in to access your health dashboard and previous assessments.</p>
+        <div class="field">
+          <label>Full Name</label>
+          <span class="field-icon">👤</span>
+          <input type="text" id="login-name" placeholder="e.g. Rahul Kumar"/>
+          <div class="err-msg">Please enter your full name.</div>
+        </div>
+        <div class="field">
+          <label>Date of Birth</label>
+          <span class="field-icon">📅</span>
+          <input type="date" id="login-dob"/>
+          <div class="err-msg">Please select your date of birth.</div>
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <span class="field-icon">📱</span>
+          <input type="tel" id="login-phone" placeholder="e.g. 9876543210" maxlength="10"/>
+          <div class="err-msg">Please enter a valid 10-digit number.</div>
+        </div>
+        <div class="field">
+          <label>Email Address</label>
+          <span class="field-icon">✉️</span>
+          <input type="email" id="login-email" placeholder="you@example.com"/>
+          <div class="err-msg">Please enter a valid email address.</div>
+        </div>
+        <button class="btn-submit" onclick="handleLogin()">Sign In →</button>
+        <div class="divider">or continue with</div>
+        <button class="btn-social">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 33.2 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.1 18.9 12 24 12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.9 13.5-5l-6.2-5.2C29.4 35.6 26.8 36 24 36c-5.2 0-9.6-2.7-11.3-6.8l-6.6 5.1C9.7 39.9 16.4 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.3 4.1-4.2 5.5l6.2 5.2C41.1 35.4 44 30.1 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+          Continue with Google
+        </button>
+      </div>
+
+      <!-- REGISTER -->
+      <div class="form-section" id="section-register">
+        <div class="section-title">Create Account ✨</div>
+        <p class="section-sub">Join MediPredict. Get AI-powered health insights in under 30 seconds.</p>
+        <div class="field">
+          <label>Full Name</label>
+          <span class="field-icon">👤</span>
+          <input type="text" id="reg-name" placeholder="e.g. Amit Kumar"/>
+          <div class="err-msg">Please enter your full name.</div>
+        </div>
+        <div class="field">
+          <label>Date of Birth</label>
+          <span class="field-icon">📅</span>
+          <input type="date" id="reg-dob"/>
+          <div class="err-msg">Please select your date of birth.</div>
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <span class="field-icon">📱</span>
+          <input type="tel" id="reg-phone" placeholder="e.g. 9876543210" maxlength="10"/>
+          <div class="err-msg">Please enter a valid 10-digit number.</div>
+        </div>
+        <div class="field">
+          <label>Email Address</label>
+          <span class="field-icon">✉️</span>
+          <input type="email" id="reg-email" placeholder="you@example.com"/>
+          <div class="err-msg">Please enter a valid email address.</div>
+        </div>
+        <button class="btn-submit" onclick="handleRegister()">Create Account →</button>
+        <div class="divider">or sign up with</div>
+        <button class="btn-social">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 33.2 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.1 18.9 12 24 12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C34.1 6.5 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.9 13.5-5l-6.2-5.2C29.4 35.6 26.8 36 24 36c-5.2 0-9.6-2.7-11.3-6.8l-6.6 5.1C9.7 39.9 16.4 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.3 4.1-4.2 5.5l6.2 5.2C41.1 35.4 44 30.1 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+          Continue with Google
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const pc=document.getElementById('particles');
+    for(let i=0;i<35;i++){const p=document.createElement('div');p.className='particle';p.style.cssText=`left:${Math.random()*100}%;--dur:${10+Math.random()*15}s;--delay:${Math.random()*10}s;--dx:${(Math.random()-0.5)*120}px;background:${Math.random()>.5?'#63d6b4':'#4fa8ff'};width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;`;pc.appendChild(p);}
+
+    function switchTab(tab){
+      document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(tab==='login'&&i===0)||(tab==='register'&&i===1)));
+      document.getElementById('section-login').classList.toggle('active',tab==='login');
+      document.getElementById('section-register').classList.toggle('active',tab==='register');
+    }
+    function validate(el,ok){el.classList.toggle('error',!ok);return ok;}
+    function isEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+    function isPhone(v){return /^\d{10}$/.test(v);}
+    function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+    function handleLogin(){
+      const n=document.getElementById('login-name'),d=document.getElementById('login-dob'),p=document.getElementById('login-phone'),e=document.getElementById('login-email');
+      const ok=validate(n,n.value.trim().length>1)&validate(d,d.value!=='')&validate(p,isPhone(p.value.trim()))&validate(e,isEmail(e.value.trim()));
+      if(ok){showToast('✅ Welcome back, '+n.value.trim().split(' ')[0]+'! Redirecting…');setTimeout(()=>{window.location.href='index.html';},2200);}
+    }
+    function handleRegister(){
+      const n=document.getElementById('reg-name'),d=document.getElementById('reg-dob'),p=document.getElementById('reg-phone'),e=document.getElementById('reg-email');
+      const ok=validate(n,n.value.trim().length>1)&validate(d,d.value!=='')&validate(p,isPhone(p.value.trim()))&validate(e,isEmail(e.value.trim()));
+      if(ok){showToast('🎉 Account created! Welcome, '+n.value.trim().split(' ')[0]+'!');setTimeout(()=>{window.location.href='index.html';},2200);}
+    }
+    document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(document.getElementById('section-login').classList.contains('active'))handleLogin();else handleRegister();}});
+  </script>
+</body>
+</html>

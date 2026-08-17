@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediPredict — Kidney Disease Assessment</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#060d1a; --surface:rgba(255,255,255,0.04);
+      --border:rgba(255,255,255,0.10); --border-focus:rgba(79,168,255,0.6);
+      --accent:#4fa8ff; --accent2:#63d6b4;
+      --text:#e8f0fe; --muted:rgba(232,240,254,0.5); --muted2:rgba(232,240,254,0.3);
+      --input-bg:rgba(255,255,255,0.06); --error:#ff6b8a;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+    .bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:
+        radial-gradient(ellipse 70% 55% at 5% 15%,rgba(79,168,255,0.09) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 95% 85%,rgba(99,214,180,0.07) 0%,transparent 60%),
+        radial-gradient(ellipse 40% 40% at 50% 50%,rgba(79,168,255,0.04) 0%,transparent 60%),
+        var(--bg);}
+    .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(79,168,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(79,168,255,0.025) 1px,transparent 1px);
+      background-size:60px 60px;}
+    .particles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+    .particle{position:absolute;border-radius:50%;opacity:0;animation:float-up var(--dur,12s) var(--delay,0s) infinite ease-in-out;}
+    @keyframes float-up{0%{transform:translate(0,100vh) scale(0);opacity:0;}10%{opacity:0.5;}90%{opacity:0.2;}100%{transform:translate(var(--dx,0px),-10vh) scale(1.5);opacity:0;}}
+
+    /* HEADER */
+    header{display:flex;align-items:center;justify-content:space-between;padding:22px 60px;border-bottom:1px solid var(--border);backdrop-filter:blur(20px);background:rgba(6,13,26,0.7);position:sticky;top:0;z-index:100;animation:slide-down 0.5s ease both;}
+    @keyframes slide-down{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+    .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);}
+    .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#63d6b4,#4fa8ff);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 16px rgba(99,214,180,0.3);}
+    .logo-text{font-family:'DM Serif Display',serif;font-size:1.25rem;letter-spacing:-0.02em;}
+    .logo-text span{color:#63d6b4;}
+    .header-right{display:flex;align-items:center;gap:16px;}
+    .breadcrumb{display:flex;align-items:center;gap:8px;font-size:0.8rem;color:var(--muted);}
+    .breadcrumb a{color:var(--muted);text-decoration:none;transition:color 0.2s;}
+    .breadcrumb a:hover{color:#63d6b4;}
+    .breadcrumb span{color:var(--accent);}
+    .back-btn{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:0.82rem;font-weight:500;text-decoration:none;padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);transition:all 0.2s;}
+    .back-btn:hover{color:var(--text);border-color:rgba(79,168,255,0.3);}
+    .back-btn svg{width:13px;height:13px;}
+
+    /* PAGE */
+    .page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:48px 24px 80px;}
+
+    .page-hero{text-align:center;margin-bottom:44px;animation:fade-up 0.7s 0.1s ease both;}
+    @keyframes fade-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+    .disease-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(79,168,255,0.1);border:1px solid rgba(79,168,255,0.3);border-radius:100px;padding:5px 14px;font-size:0.75rem;font-weight:600;color:var(--accent);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:18px;}
+    .disease-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse-dot 1.4s infinite;}
+    @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(0.6)}}
+    .page-hero h1{font-family:'DM Serif Display',serif;font-size:clamp(1.9rem,4vw,2.8rem);line-height:1.15;letter-spacing:-0.03em;margin-bottom:12px;}
+    .page-hero h1 em{font-style:italic;color:var(--accent);}
+    .page-hero p{color:var(--muted);font-size:0.92rem;max-width:460px;margin:0 auto;line-height:1.65;}
+    .info-chips{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px;}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:5px 13px;font-size:0.75rem;color:var(--muted);}
+    .chip b{color:var(--text);}
+
+    /* Form card */
+    .form-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:24px;padding:40px 40px 36px;backdrop-filter:blur(16px);box-shadow:0 30px 80px rgba(0,0,0,0.4);animation:fade-up 0.7s 0.25s ease both;}
+
+    .form-section-title{display:flex;align-items:center;gap:10px;font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin:28px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+    .form-section-title:first-child{margin-top:0;}
+    .form-section-icon{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--sicon-bg);border:1px solid var(--sicon-border);}
+
+    .fields-grid{display:grid;gap:16px;}
+    .fields-grid.cols-2{grid-template-columns:1fr 1fr;}
+    .fields-grid.cols-3{grid-template-columns:1fr 1fr 1fr;}
+
+    .field{display:flex;flex-direction:column;gap:7px;}
+    .field label{font-size:0.75rem;font-weight:600;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase;}
+    .field-hint{font-size:0.7rem;color:var(--muted2);}
+
+    .field input,.field select{padding:11px 14px;background:var(--input-bg);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.25s,box-shadow 0.25s,background 0.25s;appearance:none;-webkit-appearance:none;}
+    .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(232,240,254,0.4)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:36px;}
+    .field select option{background:#0f1d32;color:var(--text);}
+    .field input::placeholder{color:var(--muted2);}
+    .field input:focus,.field select:focus{border-color:var(--border-focus);background:rgba(79,168,255,0.06);box-shadow:0 0 0 3px rgba(79,168,255,0.1);}
+
+    /* Live bar */
+    .live-bar-wrap{margin-top:6px;}
+    .live-bar{height:5px;border-radius:3px;background:rgba(255,255,255,0.08);overflow:hidden;}
+    .live-fill{height:100%;border-radius:3px;width:0%;transition:width 0.5s ease,background 0.3s;}
+    .live-label{font-size:0.7rem;margin-top:5px;transition:color 0.3s;color:var(--muted2);}
+
+    /* eGFR gauge */
+    .egfr-wrap{margin-top:16px;background:rgba(79,168,255,0.05);border:1px solid rgba(79,168,255,0.15);border-radius:14px;padding:16px 20px;}
+    .egfr-title{font-size:0.75rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;}
+    .egfr-bar-track{height:8px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;position:relative;}
+    .egfr-fill{height:100%;border-radius:4px;width:0%;transition:width 0.6s ease,background 0.3s;}
+    .egfr-stages{display:flex;justify-content:space-between;margin-top:6px;}
+    .egfr-stage{font-size:0.62rem;color:var(--muted2);}
+    .egfr-result{margin-top:10px;font-size:0.8rem;font-weight:600;transition:color 0.3s;color:var(--muted);}
+
+    /* Submit */
+    .submit-row{margin-top:32px;}
+    .btn-predict{width:100%;padding:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:13px;color:#060d1a;font-family:'DM Serif Display',serif;font-size:1.1rem;cursor:pointer;transition:opacity 0.2s,transform 0.2s,box-shadow 0.2s;box-shadow:0 6px 30px rgba(79,168,255,0.3);display:flex;align-items:center;justify-content:center;gap:10px;}
+    .btn-predict:hover{opacity:0.93;transform:translateY(-2px);box-shadow:0 12px 40px rgba(79,168,255,0.4);}
+    .btn-predict:active{transform:translateY(0);}
+    .btn-predict.loading{pointer-events:none;opacity:0.7;}
+    .spinner{width:18px;height:18px;border:2px solid rgba(6,13,26,0.3);border-top-color:#060d1a;border-radius:50%;animation:spin 0.7s linear infinite;display:none;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .btn-predict.loading .spinner{display:block;}
+
+    /* Result */
+    .result-box{margin-top:22px;padding:22px 24px;border-radius:16px;text-align:center;display:none;animation:fade-in 0.4s ease both;border:1px solid;}
+    @keyframes fade-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .result-box.low{background:rgba(99,214,180,0.08);border-color:rgba(99,214,180,0.3);color:#63d6b4;}
+    .result-box.high{background:rgba(255,107,138,0.08);border-color:rgba(255,107,138,0.3);color:#ff6b8a;}
+    .result-box.error{background:rgba(255,179,71,0.08);border-color:rgba(255,179,71,0.3);color:#ffb347;}
+    .result-icon{font-size:2rem;margin-bottom:8px;}
+    .result-title{font-family:'DM Serif Display',serif;font-size:1.3rem;margin-bottom:6px;}
+    .result-sub{font-size:0.82rem;opacity:0.8;line-height:1.55;}
+
+    .disclaimer{margin-top:18px;padding:14px 18px;background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.2);border-radius:11px;font-size:0.76rem;color:rgba(255,179,71,0.8);text-align:center;line-height:1.55;}
+
+    @media(max-width:640px){
+      .fields-grid.cols-2,.fields-grid.cols-3{grid-template-columns:1fr;}
+      header{padding:18px 20px;}
+      .page{padding:32px 16px 60px;}
+      .form-card{padding:28px 20px 24px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-canvas"></div>
+  <div class="grid-overlay"></div>
+  <div class="particles" id="particles"></div>
+
+  <header>
+    <a class="logo" href="index.html">
+      <div class="logo-icon">⚕</div>
+      <div class="logo-text">Medi<span>Predict</span></div>
+    </a>
+    <div class="header-right">
+      <div class="breadcrumb">
+        <a href="index.html">Home</a>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        <span>Kidney Assessment</span>
+      </div>
+      <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </a>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="page-hero">
+      <div class="disease-badge">🫘 Renal Risk Model</div>
+      <h1>Kidney Disease <em>Risk</em><br/>Assessment</h1>
+      <p>Enter your renal function test values below. Our ML model analyzes creatinine, urea, albumin, and electrolyte levels to detect chronic kidney disease early.</p>
+      <div class="info-chips">
+        <div class="chip">🎯 <b>Accuracy</b> ~96%</div>
+        <div class="chip">⏱ <b>Time</b> ~30 sec</div>
+        <div class="chip">📋 <b>Fields</b> 12 inputs</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <form id="kidneyForm">
+
+        <!-- Section 1: Patient Info -->
+        <div class="form-section-title">
+          <div class="form-section-icon" style="--sicon-bg:rgba(79,168,255,0.12);--sicon-border:rgba(79,168,255,0.25);">👤</div>
+          Patient Information
+        </div>
+        <div class="fields-grid cols-3">
+          <div class="field">
+            <label>Age</label>
+            <input type="number" id="age" name="age" placeholder="e.g. 50" min="1" max="120" required/>
+          </div>
+          <div class="field">
+            <label>Gender</label>
+            <select id="gender" name="gender" required>
+              <option value="">-- Select --</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Blood Pressure (mm Hg)</label>
+            <input type="number" id="bp" name="bp" placeholder="e.g. 80" min="40" max="200" required/>
+            <div class="live-bar-wrap">
+              <div class="live-bar"><div class="live-fill" id="bpFill"></div></div>
+              <div class="live-label" id="bpLabel">Normal: &lt;120 mm Hg</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Kidney Function Tests -->
+        <div class="form-section-title" style="margin-top:32px;">
+          <div class="form-section-icon" style="--sicon-bg:rgba(99,214,180,0.12);--sicon-border:rgba(99,214,180,0.25);">🧪</div>
+          Renal Function Tests
+        </div>
+        <div class="fields-grid cols-2">
+          <div class="field">
+            <label>Creatinine (mg/dL)</label>
+            <input type="number" step="0.1" id="creatinine" name="creatinine" placeholder="e.g. 1.1" min="0" max="20" required/>
+            <div class="live-bar-wrap">
+              <div class="live-bar"><div class="live-fill" id="creatFill"></div></div>
+              <div class="live-label" id="creatLabel">Normal: 0.6–1.2 mg/dL</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Blood Urea Nitrogen — BUN (mg/dL)</label>
+            <input type="number" id="bun" name="bun" placeholder="e.g. 15" min="0" max="150" required/>
+            <div class="live-bar-wrap">
+              <div class="live-bar"><div class="live-fill" id="bunFill"></div></div>
+              <div class="live-label" id="bunLabel">Normal: 7–20 mg/dL</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Albumin (g/dL)</label>
+            <input type="number" step="0.1" id="albumin" name="albumin" placeholder="e.g. 4.0" min="0" max="10" required/>
+            <span class="field-hint">Normal: 3.5–5.0 g/dL</span>
+          </div>
+          <div class="field">
+            <label>Urine Protein</label>
+            <select id="urineProtein" name="urineProtein" required>
+              <option value="">-- Select --</option>
+              <option value="0">Normal (Negative)</option>
+              <option value="1">Trace</option>
+              <option value="2">+1</option>
+              <option value="3">+2</option>
+              <option value="4">+3 or more</option>
+            </select>
+            <span class="field-hint">From urine dipstick test</span>
+          </div>
+        </div>
+
+        <!-- eGFR estimator -->
+        <div class="egfr-wrap">
+          <div class="egfr-title">🔬 Estimated GFR — Live Preview</div>
+          <div class="egfr-bar-track"><div class="egfr-fill" id="egfrFill"></div></div>
+          <div class="egfr-stages">
+            <span class="egfr-stage">G5 &lt;15</span>
+            <span class="egfr-stage">G4 15–29</span>
+            <span class="egfr-stage">G3 30–59</span>
+            <span class="egfr-stage">G2 60–89</span>
+            <span class="egfr-stage">G1 ≥90</span>
+          </div>
+          <div class="egfr-result" id="egfrResult">Fill in Age, Gender & Creatinine to estimate eGFR</div>
+        </div>
+
+        <!-- Section 3: Blood & Urine -->
+        <div class="form-section-title" style="margin-top:32px;">
+          <div class="form-section-icon" style="--sicon-bg:rgba(255,179,71,0.12);--sicon-border:rgba(255,179,71,0.25);">🩸</div>
+          Blood & Urine Analysis
+        </div>
+        <div class="fields-grid cols-3">
+          <div class="field">
+            <label>Haemoglobin (g/dL)</label>
+            <input type="number" step="0.1" id="haemoglobin" name="haemoglobin" placeholder="e.g. 13.5" min="1" max="25" required/>
+            <span class="field-hint">Normal M: 13.5–17.5, F: 12–15.5</span>
+          </div>
+          <div class="field">
+            <label>WBC Count (×10³/µL)</label>
+            <input type="number" step="0.1" id="wbc" name="wbc" placeholder="e.g. 8.5" min="1" max="50" required/>
+            <span class="field-hint">Normal: 4.5–11.0</span>
+          </div>
+          <div class="field">
+            <label>RBC Count (×10⁶/µL)</label>
+            <input type="number" step="0.01" id="rbc" name="rbc" placeholder="e.g. 4.8" min="1" max="10" required/>
+            <span class="field-hint">Normal M: 4.7–6.1, F: 4.2–5.4</span>
+          </div>
+        </div>
+
+        <!-- Section 4: Comorbidities -->
+        <div class="form-section-title" style="margin-top:32px;">
+          <div class="form-section-icon" style="--sicon-bg:rgba(255,107,138,0.12);--sicon-border:rgba(255,107,138,0.25);">🏥</div>
+          Comorbidities & Lifestyle
+        </div>
+        <div class="fields-grid cols-3">
+          <div class="field">
+            <label>Hypertension</label>
+            <select id="hypertension" name="hypertension" required>
+              <option value="">-- Select --</option>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Diabetes Mellitus</label>
+            <select id="diabetes" name="diabetes" required>
+              <option value="">-- Select --</option>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Coronary Artery Disease</label>
+            <select id="cad" name="cad" required>
+              <option value="">-- Select --</option>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="submit-row">
+          <button type="submit" class="btn-predict" id="predictBtn">
+            <div class="spinner"></div>
+            <span class="btn-text">Analyze Kidney Function 🫘</span>
+          </button>
+        </div>
+
+      </form>
+
+      <div class="result-box" id="result">
+        <div class="result-icon" id="resultIcon"></div>
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-sub" id="resultSub"></div>
+      </div>
+
+      <div class="disclaimer">
+        ⚠️ This prediction is for informational purposes only and does not constitute medical advice. Always consult a qualified nephrologist for clinical decisions.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Particles
+    const pc = document.getElementById('particles');
+    for(let i=0;i<35;i++){
+      const p=document.createElement('div'); p.className='particle';
+      p.style.cssText=`left:${Math.random()*100}%;--dur:${10+Math.random()*14}s;--delay:${Math.random()*10}s;--dx:${(Math.random()-0.5)*100}px;background:${['#4fa8ff','#63d6b4','#9678ff'][Math.floor(Math.random()*3)]};width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;`;
+      pc.appendChild(p);
+    }
+
+    // Live eGFR calculator (CKD-EPI simplified)
+    function updateEgfr() {
+      const age   = parseFloat(document.getElementById('age').value);
+      const creat = parseFloat(document.getElementById('creatinine').value);
+      const gender = document.getElementById('gender').value;
+      const fill  = document.getElementById('egfrFill');
+      const result= document.getElementById('egfrResult');
+      if(!age||!creat||!gender){ result.textContent='Fill in Age, Gender & Creatinine to estimate eGFR'; fill.style.width='0%'; return; }
+      const kappa = gender==='Female' ? 0.7 : 0.9;
+      const alpha = gender==='Female' ? -0.241 : -0.302;
+      const sexMult = gender==='Female' ? 1.012 : 1.0;
+      const ratio = creat/kappa;
+      const egfr = 142 * Math.pow(Math.min(ratio,1),alpha) * Math.pow(Math.max(ratio,1),-1.200) * Math.pow(0.9938,age) * sexMult;
+      const egfrR = Math.round(egfr);
+      const pct = Math.min((egfrR/120)*100,100);
+      fill.style.width = pct+'%';
+      let stage,col;
+      if(egfrR>=90){stage='G1 — Normal or High';col='#63d6b4';}
+      else if(egfrR>=60){stage='G2 — Mildly Decreased';col='#4fa8ff';}
+      else if(egfrR>=30){stage='G3 — Moderately Decreased';col='#ffb347';}
+      else if(egfrR>=15){stage='G4 — Severely Decreased';col='#ff9966';}
+      else{stage='G5 — Kidney Failure';col='#ff6b8a';}
+      fill.style.background=col;
+      result.style.color=col;
+      result.textContent=`eGFR ≈ ${egfrR} mL/min/1.73m² — ${stage}`;
+    }
+    ['age','creatinine','gender'].forEach(id=>document.getElementById(id).addEventListener('input',updateEgfr));
+    document.getElementById('gender').addEventListener('change',updateEgfr);
+
+    // Live Creatinine bar
+    document.getElementById('creatinine').addEventListener('input', function(){
+      const val=parseFloat(this.value);
+      const fill=document.getElementById('creatFill'),label=document.getElementById('creatLabel');
+      if(isNaN(val)){fill.style.width='0%';return;}
+      fill.style.width=Math.min((val/10)*100,100)+'%';
+      let cat,col;
+      if(val<=1.2){cat='Normal';col='#63d6b4';}
+      else if(val<=2){cat='Mildly Elevated';col='#ffb347';}
+      else if(val<=5){cat='Moderately Elevated';col='#ff9966';}
+      else{cat='Severely Elevated';col='#ff6b8a';}
+      fill.style.background=col;label.style.color=col;
+      label.textContent=`${val} mg/dL — ${cat}`;
+    });
+
+    // Live BUN bar
+    document.getElementById('bun').addEventListener('input', function(){
+      const val=parseFloat(this.value);
+      const fill=document.getElementById('bunFill'),label=document.getElementById('bunLabel');
+      if(isNaN(val)){fill.style.width='0%';return;}
+      fill.style.width=Math.min((val/80)*100,100)+'%';
+      let cat,col;
+      if(val<=20){cat='Normal';col='#63d6b4';}
+      else if(val<=40){cat='Mildly Elevated';col='#ffb347';}
+      else{cat='High — Renal concern';col='#ff6b8a';}
+      fill.style.background=col;label.style.color=col;
+      label.textContent=`${val} mg/dL — ${cat}`;
+    });
+
+    // Live BP bar
+    document.getElementById('bp').addEventListener('input', function(){
+      const val=parseFloat(this.value);
+      const fill=document.getElementById('bpFill'),label=document.getElementById('bpLabel');
+      if(isNaN(val)){fill.style.width='0%';return;}
+      fill.style.width=Math.min(((val-40)/160)*100,100)+'%';
+      let cat,col;
+      if(val<120){cat='Normal';col='#63d6b4';}
+      else if(val<130){cat='Elevated';col='#4fa8ff';}
+      else if(val<140){cat='High Stage 1';col='#ffb347';}
+      else{cat='High Stage 2';col='#ff6b8a';}
+      fill.style.background=col;label.style.color=col;
+      label.textContent=`${val} mm Hg — ${cat}`;
+    });
+
+    // Form Submit — Backend
+    const form=document.getElementById('kidneyForm');
+    const resultDiv=document.getElementById('result');
+    const predictBtn=document.getElementById('predictBtn');
+
+    form.addEventListener('submit', async(e)=>{
+      e.preventDefault();
+      predictBtn.classList.add('loading');
+      resultDiv.style.display='none';
+
+      const formData={
+        age:           document.getElementById('age').value,
+        gender:        document.getElementById('gender').value,
+        bp:            document.getElementById('bp').value,
+        creatinine:    document.getElementById('creatinine').value,
+        bun:           document.getElementById('bun').value,
+        albumin:       document.getElementById('albumin').value,
+        urine_protein: document.getElementById('urineProtein').value,
+        haemoglobin:   document.getElementById('haemoglobin').value,
+        wbc:           document.getElementById('wbc').value,
+        rbc:           document.getElementById('rbc').value,
+        hypertension:  document.getElementById('hypertension').value,
+        diabetes:      document.getElementById('diabetes').value,
+        cad:           document.getElementById('cad').value,
+      };
+
+      try{
+        const response=await fetch('http://127.0.0.1:5000/predict_kidney',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(formData),
+        });
+        if(!response.ok) throw new Error('Server error');
+        const data=await response.json();
+        predictBtn.classList.remove('loading');
+
+        const isHigh=data.prediction.toString()==='1'
+          ||data.prediction.toString().toLowerCase().includes('ckd')
+          ||data.prediction.toString().toLowerCase().includes('high');
+
+        resultDiv.className='result-box '+(isHigh?'high':'low');
+        document.getElementById('resultIcon').textContent =isHigh?'⚠️':'✅';
+        document.getElementById('resultTitle').textContent=isHigh?'Chronic Kidney Disease Risk Detected':'Kidney Function Appears Normal';
+        document.getElementById('resultSub').textContent  =isHigh
+          ?'Your renal markers suggest a significant risk of CKD. Please consult a nephrologist immediately for further blood tests, urine analysis, and imaging.'
+          :'Your kidney function markers appear within acceptable ranges. Stay well-hydrated, limit sodium intake, and schedule regular renal function tests.';
+        resultDiv.style.display='block';
+        resultDiv.scrollIntoView({behavior:'smooth',block:'nearest'});
+
+      }catch(err){
+        predictBtn.classList.remove('loading');
+        resultDiv.className='result-box error';
+        document.getElementById('resultIcon').textContent ='🔌';
+        document.getElementById('resultTitle').textContent='Connection Error';
+        document.getElementById('resultSub').textContent  ='Could not reach the prediction server. Make sure Flask is running on port 5000 at /predict_kidney.';
+        resultDiv.style.display='block';
+      }
+    });
+  </script>
+</body>
+</html>
